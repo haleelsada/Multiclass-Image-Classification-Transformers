@@ -1,5 +1,3 @@
-# COL7680/JRL7680/COL780 Assignment 3
-
 # Multiclass Land-use Classification in Satellite Imagery using
 
 # CNNs and Vision Transformers

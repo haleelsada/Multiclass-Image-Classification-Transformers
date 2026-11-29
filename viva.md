@@ -120,7 +120,7 @@ Internally combines `log_softmax` + negative log-likelihood. For a correct class
 ```
 Loss = -log(softmax(logits)[c])
 ```
-
+ie negative log of softmax of max probability. softmax(logits)[c] high means high confidence, then small loss.
 This penalizes the model heavily when it is very confident about the wrong class.
 
 **FocalLoss** (ablation):
@@ -128,7 +128,7 @@ This penalizes the model heavily when it is very confident about the wrong class
 ```python
 Loss = -alpha * (1 - p_correct)^gamma * log(p_correct)
 ```
-
+just a weight over previous term, here (1-p_correct) just enforce the inverse of confidence once more.
 The extra term `(1 - p_correct)^gamma` **down-weights easy examples** (where `p_correct` is already high, making the term close to 0) and **up-weights hard examples** (where `p_correct` is low). This helps when some classes are harder to learn.
 
 In our ablation: `alpha=0.5, gamma=1.5`.
@@ -138,6 +138,8 @@ In our ablation: `alpha=0.5, gamma=1.5`.
 The training loop does the following every epoch:
 
 1. **Train phase**: For each batch — forward pass → compute loss → backward pass → update weights using the optimizer. Uses **mixed precision** (`torch.amp.autocast` + `GradScaler`) to speed up training on CUDA.
+ie computer uses 32bit or 16bit floating point numbers, with mixed precision the gpu uses mix of both.
+gradescaler scale loss in backpropogation to make sure the small 16bit values doesn't become too close to zero.
 2. **Validation phase**: After all training batches, run inference on the validation set and compute metrics.
 3. **Early stopping by best AUC**: Track which epoch had the highest validation AUC-ROC. At the end of all epochs, restore the model weights from that best epoch.
 4. **Final test**: Evaluate the best model on the test set and return metrics.
@@ -162,7 +164,18 @@ All three metrics are computed using `sklearn`:
 
 - **Accuracy**: `(correct predictions) / (total predictions)`
 - **Macro F1-score**: F1 is the harmonic mean of precision and recall. "Macro" means compute F1 for each class separately, then average, giving equal weight to all classes regardless of how many samples they have.
+precision = tp/(tp+fp)
+recall = tp/(tp+fn)
 - **Macro ROC-AUC**: Area under the ROC curve. "OVR" (one-vs-rest) means for each class, treat it as a binary problem (is it this class or not?). A score of 1.0 is perfect, 0.5 is random. The macro average gives equal weight to each class.
+
+ROC stands for Receiver Operating Characteristic.
+
+It plots: X-axis: False Positive Rate (FPR) and Y-axis: True Positive Rate (TPR), which is the same as Recall.
+
+Formulas:
+
+TPR=TP/(TP+FN)
+FPR=FP/ (FP+TN)
 
 ---
 
